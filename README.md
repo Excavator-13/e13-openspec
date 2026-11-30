@@ -6,19 +6,19 @@
 
 本项目的 skills 中，以下 2 个保持 OpenSpec 上游（[Fission-AI/openspec](https://github.com/Fission-AI/openspec)）原样，MIT 许可证：
 
-| Skill                     | 用途                                                                |
-| ------------------------- | ------------------------------------------------------------------- |
-| `openspec-explore`        | 进入探索模式，以思考伙伴身份协助梳理需求和方案                      |
-| `openspec-sync-specs`     | 将 change 中的 delta spec 合并到主 spec                             |
+| Skill                 | 用途                                           |
+| --------------------- | ---------------------------------------------- |
+| `openspec-explore`    | 进入探索模式，以思考伙伴身份协助梳理需求和方案 |
+| `openspec-sync-specs` | 将 change 中的 delta spec 合并到主 spec        |
 
 以下 4 个基于上游 skill 做必要适配，目录名和 skill 名都加上 `e13`，保留 MIT 许可证和上游来源信息：
 
-| Skill                         | 适配内容 |
-| ----------------------------- | -------- |
-| `openspec-e13-propose`        | 规划流程保留，只将实现入口指向 e13 apply |
-| `openspec-e13-apply-change`   | 按 tasks 实现，持久化实现笔记与验证提醒，完成后交给 e13 verify |
+| Skill                         | 适配内容                                                        |
+| ----------------------------- | --------------------------------------------------------------- |
+| `openspec-e13-propose`        | 规划流程保留，只将实现入口指向 e13 apply                        |
+| `openspec-e13-apply-change`   | 按 tasks 实现，持久化实现笔记与验证提醒，完成后交给 e13 verify  |
 | `openspec-e13-update-change`  | 规划调整后重新打开需要实现的任务，衔接 e13 apply/verify/archive |
-| `openspec-e13-archive-change` | 同步 spec 和归档前检查当前实现的独立验证 PASS |
+| `openspec-e13-archive-change` | 同步 spec 和归档前检查当前实现的独立验证 PASS                   |
 
 上游还自带一个 `openspec-verify-change`（启发式检查，产出 CRITICAL / WARNING / SUGGESTION 三级建议）。本项目将其替换为以下 2 个 skill，同样以 MIT 许可证发布：
 
@@ -81,7 +81,7 @@ e13-openspec/              ← 本仓库
 本项目的所有 skill 都依赖 [openspec CLI](https://www.npmjs.com/package/@fission-ai/openspec)（`@fission-ai/openspec`），需先安装：
 
 ```sh
-npm install -g @fission-ai/openspec@latest
+npm install -g @fission-ai/openspec@1.13.0
 ```
 
 此外还需要一个支持 skill 的 AI 编程助手（如 Trae、Codex 等）来调用各 skill。

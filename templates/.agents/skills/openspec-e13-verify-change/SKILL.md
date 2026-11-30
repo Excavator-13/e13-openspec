@@ -47,11 +47,19 @@ Verify the implementation of an OpenSpec change. Produce an independent verdict 
    Generate a before-check snapshot with the bundled `scripts/verification_snapshot.py` (relative to this skill directory):
 
    ```bash
-   python3 "<skillDir>/scripts/verification_snapshot.py" capture --root "<implementationRoot>" --root "<planningRoot>" --output "<temporaryBefore.json>"
+   python3 "<skillDir>/scripts/verification_snapshot.py" capture \
+     --root "<implementationRoot>" \
+     --root "<changeRoot>" \
+     --exclude "openspec/**" \
+     --output "<temporaryBefore.json>"
    python3 "<skillDir>/scripts/verification_snapshot.py" compare "<changeRoot>/verification-state.json" "<temporaryBefore.json>"
    ```
 
-   Include each distinct implementation/planning root. The script inventories Git-tracked and non-ignored untracked files, or walks files without Git, and computes per-file hashes; workflow handoff/report/state files are excluded automatically. Use repeatable `--exclude '<root-relative glob>'` options for dependencies, build outputs, caches, logs, and unrelated scope; ensure relevant code, tests, dependencies, configuration, and all controlling artifacts remain covered. Record exclusions. Generate JSON and change lists by script, never by manually filling hashes or paths. No automatic commits are needed. Hashes locate changed files; use Git history or inspect current code to assess their impact, without assuming a dirty baseline can be reconstructed from its commit.
+   The basis is every implementation project root plus `changeRoot` itself (proposal, design, tasks, delta specs, `.openspec.yaml`). Do not substitute the planning root for the change root: the planning tree also holds other changes and the main specs.
+
+   **Main specs are outside this basis.** `<planningHome.root>/openspec/specs/` is what `openspec-sync-specs` and archive merge into, not acceptance authority for this change, and a sync that lands there must not invalidate a `PASS`. Exclude the planning tree from each implementation root that contains it with a root-relative glob (normally `--exclude 'openspec/**'`; derive the actual path from `planningHome` and record it). `changeRoot` is still captured as its own root, so this change's artifacts stay in scope even though they live under the planning tree. Never write main specs during verification.
+
+   The script inventories Git-tracked and non-ignored untracked files, or walks files without Git, and computes per-file hashes; workflow handoff/report/state files are excluded automatically. Use repeatable `--exclude '<root-relative glob>'` options for dependencies, build outputs, caches, logs, and unrelated scope; ensure relevant code, tests, dependencies, configuration, and the change's own artifacts remain covered. Record every exclusion, including the planning-tree exclusion. Generate JSON and change lists by script, never by manually filling hashes or paths. No automatic commits are needed. Hashes locate changed files; use Git history or inspect current code to assess their impact, without assuming a dirty baseline can be reconstructed from its commit.
 
    On subsequent runs, default to incremental verification: confirm the saved state's SHA-256 matches the report, compare it with current inputs (exit 0: identical; 1: changed; 2: error), then independently check changes and affected behavior. The agent decides which nearby or broader checks are warranted and briefly records why. Prior independent evidence may be reused when its behavior and relevant code, tests, configuration, dependencies, and execution conditions remain applicable; file equality alone does not establish coverage. Keep earlier failures and evidence gaps unresolved until actually checked. With no comparable baseline, changed scope, unreliable prior evidence, or unclear impact, expand verification as needed; do not blindly reuse results. Missing legacy state calls for establishing a baseline, not an automatic `BLOCKED`.
 
@@ -128,6 +136,7 @@ Verify the implementation of an OpenSpec change. Produce an independent verdict 
    - Verdict: PASS | FAIL | BLOCKED
    - Verified at: <timestamp>
    - Implementation roots: <absolute project paths>
+   - Change root: <absolute changeRoot path>
    - Verified revision: <commit when available, with dirty-worktree note>
 
    ## Summary
@@ -139,7 +148,7 @@ Verify the implementation of an OpenSpec change. Produce an independent verdict 
    | Path or scope | Revision / content fingerprint / file inventory |
    | ------------- | ---------------------------------------------- |
 
-   <verification-state.json SHA-256, capture/compare commands and exclusions; scope/rationale, reused evidence and unavailable inputs>
+   <verification-state.json SHA-256, capture/compare commands and exclusions; scope/rationale; state that main specs are outside the basis and why; reused evidence and unavailable inputs>
 
    ## Apply Handoff Review
 
@@ -176,7 +185,7 @@ Verify the implementation of an OpenSpec change. Produce an independent verdict 
 
 10. **Report the next action**
 
-- `PASS`: State that independent verification passed and point to `$openspec-e13-archive-change <name>` (Codex) or `/openspec-e13-archive-change <name>` (other agents). The report applies only to the recorded verification basis; relevant edits require re-verification.
+- `PASS`: State that independent verification passed and point to `$openspec-e13-archive-change <name>` (Codex) or `/openspec-e13-archive-change <name>` (other agents). The report applies only to the recorded verification basis: edits to implementation code or to this change's artifacts require re-verification, while a main-spec sync is outside the basis and does not.
 - `FAIL` with pending implementation findings: Point to `$openspec-e13-fix-change (Codex) or /openspec-e13-fix-change (other agents) <name>`.
 - Planning findings: Point to the planning model and `$openspec-e13-update-change <name>` (Codex) or `/openspec-e13-update-change <name>` (other agents) before further code repair.
 - `BLOCKED`: State the exact evidence or decision needed to resume.
@@ -184,6 +193,7 @@ Verify the implementation of an OpenSpec change. Produce an independent verdict 
 ## Guardrails
 
 - Never fix code, add tests, revise artifacts, or change task checkboxes during verification.
+- Keep `<planningHome.root>/openspec/specs/` out of the verification basis and never edit it; main-spec merges are validated at archive time, so a sync must not by itself force a re-verification.
 - Every mandatory scenario needs sufficient current or still-valid prior independent evidence for `PASS`; incremental verification does not require rerunning unaffected coverage.
 - Do not equate implementation shape with behavior: require executable evidence where practical.
 - Do not equate passing tests with complete coverage: inspect whether tests actually establish each requirement.

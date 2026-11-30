@@ -40,11 +40,13 @@ e13-propose → e13-apply → e13-verify → (e13-fix → e13-verify)* → e13-a
 - **e13-apply**：实现任务，在 change 目录中维护 `implementation-notes.md`，记录实现位置、技术决策、检查命令与结果、复现条件、易漏边界和阻塞项；完成、暂停和再次进入 `all_done` 时都提供交接
 - **e13-verify**：只读检查实现与 spec 的一致性，逐项核实 apply 的提醒，运行测试/lint/type check 等可执行验证，产出持久化的 `verification.md` 报告（含 finding ID、分类、repair status 和验证输入快照），给出正式 verdict（PASS / FAIL / BLOCKED），不修改任何代码
 - **e13-fix**：根据验证报告中 `category: implementation` 且 `repair status: pending` 的 findings 做最小化修复，修复后标记 `addressed-awaiting-verification`，交回 e13-verify 做独立确认
-- **e13-archive**：归档前读取验证报告，要求当前 change 的 PASS、没有未解决 finding，且报告的规划和实现输入快照仍有效；通过后才进行原有的同步与归档流程
+- **e13-archive**：归档前读取验证报告，要求当前 change 的 PASS、没有未解决 finding，且报告记录的输入快照（实现 + 本 change 目录）仍有效；通过后才进行原有的同步与归档流程，并单独把关 sync 写入的主规格
 
 两者形成闭环：fix 不能自行声明验证通过，只有 verify 才能将 finding 标记为 `verified-resolved` 或给出最终 verdict。
 
 apply 的笔记由 apply 维护，verify 只读；验证报告由 verify 维护，fix 只更新修复状态和修复笔记。笔记中的结果和提醒都是待独立核实的线索，不能覆盖 spec、降低验收要求或决定 verdict。旧 change 没有实现笔记也可验证；旧报告若缺少可比较的验证输入快照，需要重新验证后才能通过 e13 archive。
+
+验证基准只覆盖实现代码和当前 change 目录（proposal/design/tasks/delta spec 等）。主规格（`openspec/specs/`）是 sync 的写入目标，不是本 change 的验收依据，因此 sync 成功——无论发生在归档流程内还是单独运行 `openspec-sync-specs`——不会让 PASS 失效，不需要再 verify 一次；同理，别的 change 的提案、验证或归档也不会让当前 PASS 过期。主规格的合入质量由 archive 在 sync 后单独把关：重跑 delta 与主规格的逐项比对、`openspec validate --specs`，并审阅 sync 对主规格的 diff。把主规格算进基准的旧报告在比较时会显示主规格差异，需先按当前基准重新验证一次。
 
 归档前的 PASS 检查由 skill 执行，不是 OpenSpec CLI 的强制校验；直接运行 CLI 归档命令不会执行这项检查。
 

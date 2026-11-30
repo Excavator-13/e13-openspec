@@ -13,7 +13,7 @@ metadata:
 
 Archive a completed change in the experimental workflow.
 
-**Verification gate**: Before syncing main specs or moving the change, require a current `PASS` from `openspec-e13-verify-change` in `<changeRoot>/verification.md`. Task checkboxes and apply/repair checks cannot substitute for that verdict. This is a skill-level gate; direct CLI archive commands do not enforce it.
+**Verification gate**: Before syncing main specs or moving the change, require a current `PASS` from `openspec-e13-verify-change` in `<changeRoot>/verification.md`. Task checkboxes and apply/repair checks cannot substitute for that verdict. The gate's basis covers the implementation and this change's own artifacts; main specs are outside it, so the sync performed below does not by itself require re-verification — step 4 validates that merge instead. This is a skill-level gate; direct CLI archive commands do not enforce it.
 
 **Store selection:** If the user names a store (a store is a standalone OpenSpec repo registered on this machine) or the work lives in one, run `openspec store list --json` to discover registered store ids, then pass `--store <id>` on the commands that read or write specs and changes (`new change`, `status`, `instructions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`, `schemas`, `view`). Once selected, treat `--store <id>` as sticky for the rest of the workflow. Every unscoped example of those commands below is shorthand: before running it, append the flag. For example, run `openspec status --change "<name>" --json --store "<id>"`, not the unscoped form shown below. Other commands do not take the flag. Hints printed by commands already carry the flag; keep it on follow-ups. Without a store, commands act on the nearest local `openspec/` root.
 
@@ -73,9 +73,10 @@ Archive a completed change in the experimental workflow.
 
    **Require current independent verification before proceeding:**
    - Read `<changeRoot>/verification.md` using the resolved path. Require that it identifies this change, records `Verdict: PASS`, and has no unresolved findings (`pending`, `addressed-awaiting-verification`, or `blocked`).
-   - Compare its `Verification Basis` with the current planning artifacts and implementation project(s), including relevant dirty/untracked changes and additions/deletions. Use the report's recorded roots and snapshot method; do not assume the planning store contains the implementation. Unrelated work outside the verified scope does not invalidate a report.
-   - For a script-generated `verification-state.json`, require that its SHA-256 matches the report, capture current inputs using the verify skill's `scripts/verification_snapshot.py` with the recorded roots/exclusions into a temporary file, then `compare` the saved and current snapshots (exit 0: identical; 1: changed; 2: error). Do not overwrite the saved state. Incremental verification may supply the required `PASS` when all mandatory coverage has current or still-valid prior independent evidence.
-   - If the report is missing, belongs to another change/project, is not `PASS`, lacks a reproducible basis, or relevant inputs changed or cannot be compared, stop before any main-spec writes or archive move. Explain what is missing and direct the user to `$openspec-e13-verify-change <name>` (Codex) or `/openspec-e13-verify-change <name>` (other agents). Pending implementation findings can first go through `openspec-e13-fix-change`.
+   - Re-capture with the verify skill's `scripts/verification_snapshot.py` using the same absolute `--root` values and `--exclude` patterns recorded in `verification-state.json` (implementation root(s) plus `<changeRoot>`), writing to a temporary file, then `compare` it with the saved state (exit 0: identical; 1: changed; 2: error). Also require that the saved state's SHA-256 matches the report. Do not overwrite the saved state. Incremental verification may supply the required `PASS` when all mandatory coverage has current or still-valid prior independent evidence.
+   - The basis deliberately excludes `<planningHome.root>/openspec/specs/`: main specs are the merge target of the sync, not this change's acceptance authority, so a main-spec sync performed before archive (by `openspec-sync-specs` or an earlier archive attempt) does not invalidate the `PASS`. Edits to implementation code or to this change's own artifacts do. Unrelated work outside the recorded roots does not invalidate a report.
+   - A report whose recorded basis still covers the main specs predates the change-directory basis. If its comparison is clean, accept it; if it shows only main-spec files, verify once more under the current basis instead of guessing that the sync produced them.
+   - If the report is missing, belongs to another change/project, is not `PASS`, lacks a reproducible basis, compares as changed, or cannot be compared, stop before any main-spec writes or archive move. Explain what is missing and direct the user to `$openspec-e13-verify-change <name>` (Codex) or `/openspec-e13-verify-change <name>` (other agents). Pending implementation findings can first go through `openspec-e13-fix-change`.
    - Never rewrite the report, infer `PASS` from task completion, or treat confirmation of an incomplete-artifact/task warning as satisfying this gate.
 
    **If any artifacts are neither `done` nor `skipped`** (skipped artifacts satisfy the requirement - the change declares skip_specs):
@@ -115,7 +116,7 @@ Archive a completed change in the experimental workflow.
    Route on the answer:
    - "Cancel" — stop, do not archive
    - "Archive without syncing" or "Archive now" — proceed to archive
-   - "Sync now" or "Sync anyway" — sync, then verify (below)
+   - "Sync now" or "Sync anyway" — sync, then re-check the merge (below)
    - Anything else — ask again rather than archiving
 
    Before a selected sync writes any main spec, run
@@ -127,6 +128,8 @@ Archive a completed change in the experimental workflow.
    form of main specs produced by this merge; do not use them as archive guidance,
    change CLI behavior, or copy the rule text into any output file.
 
+   Before the sync writes anything, save a baseline of each main spec it will touch (for example `cp` the files to a temporary directory, or record their pre-sync `git diff`). The post-sync review below compares against this baseline, so pre-existing dirty content is not mistaken for sync output.
+
    Then run the `openspec-sync-specs` workflow inline (agent-driven intelligent merge) for change '<name>', passing the delta spec analysis and the fetched specs-rule snapshot from above, and wait for it to finish. The inline sync must reuse that snapshot without fetching `specs` instructions again. Do not delegate it to a background task — step 5 would move `changeRoot` out from under a sync that is still reading it, leaving the change archived and the main specs never updated. If your agent can only run it by delegation, delegate synchronously and wait for the result.
 
    Then re-run the comparison from the top of this step against every capability that has a delta spec in `artifactPaths.specs.existingOutputPaths` — not only the ones the sync reports it touched. A successful sync leaves nothing left to apply, so each capability must now read as already synced:
@@ -135,11 +138,15 @@ Archive a completed change in the experimental workflow.
    - REMOVED requirements gone — and where this sync retired a capability (removed its last requirement, leaving `## Requirements` empty), its main spec deleted rather than left empty; a spec the sync deliberately kept and reported is also a match
    - RENAMED requirements present under the new name and absent under the old one
 
+   Confirm that the sync's own `openspec validate --specs` step passed, and review the post-sync diff of each affected main spec (for example `git diff -- <main spec paths>`, or a copy taken before the sync). Stop if the sync removed or rewrote requirements the delta does not name, dropped scenarios the delta does not mention, or wrote outside `existingOutputPaths`.
+
+   A successful sync writes only main specs, which sit outside the verification basis, so it does not by itself require re-verification. The merge is gated here instead: by this re-comparison, the diff review, and the specs validation.
+
    If the sync failed, or any capability does not match, report what differs and stop — do not archive. Nothing has moved and `changeRoot` is intact, so the user can fix the mismatch or re-run the sync and start the archive again.
 
 5. **Perform the archive**
 
-   Confirm the verification gate still holds immediately before the move. The main-spec sync performed by step 4 is expected; if it also changed inputs covered by the verification basis, or any other relevant input changed, stop and request re-verification. Preserve `implementation-notes.md`, `verification.md`, and `verification-state.json` when present by moving the entire change directory.
+   Confirm the verification gate still holds immediately before the move by re-running the recorded capture and comparing it with the saved `verification-state.json`; it must exit 0. The step-4 sync writes only main specs, which are outside the basis, so it must not change that result. If anything in the implementation or in this change's directory changed since verification — including work that ran while the sync was in flight — stop and request re-verification instead of moving `changeRoot`. Preserve `implementation-notes.md`, `verification.md`, and `verification-state.json` when present by moving the entire change directory.
 
    Create an `archive` directory under `planningHome.changesDir` if it doesn't exist:
    ```bash
@@ -184,6 +191,7 @@ Archive a completed change in the experimental workflow.
 - Announce the selected change; prompt for selection when it is ambiguous
 - Use artifact graph (openspec status --json) for completion checking
 - A current independent `PASS` is required; incomplete-artifact/task warnings still use the existing confirmation flow after that gate passes
+- Main specs are outside the verification basis: a sync that writes them never requires re-verification by itself; validate the merge in step 4 instead
 - Preserve .openspec.yaml when moving to archive (it moves with the directory)
 - Show clear summary of what happened
 - If sync is requested, run the `openspec-sync-specs` workflow inline (agent-driven)

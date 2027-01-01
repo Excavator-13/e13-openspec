@@ -58,8 +58,8 @@ Revise a change's existing planning artifacts and keep them coherent. Never edit
 
 4. **Read and reconcile**
    - Read the artifact(s) the request touches and the change's other existing artifacts.
-   - Apply the requested edit. Then check every other existing artifact against it - in ANY direction: an edit to a later artifact may require revising an earlier one, not only the other way around. Build order is a useful reading order, not a constraint on which artifacts may be revised.
-   - Note everything that is now inconsistent, missing, or contradictory.
+   - Draft the requested edit. Then check every other existing artifact against it - in ANY direction: an edit to a later artifact may require revising an earlier one, not only the other way around. Build order is a useful reading order, not a constraint on which artifacts may be revised.
+   - When behavior changes, check related main specs for affected requirements, including constraints in other capabilities. Reflect changed requirements and observable outcomes in the proposed revisions. Preserve unaffected constraints.
    - If a revision changes behavior already implemented, include the affected task text and reopening its checkbox in the proposed artifact edits so apply can see the remaining work. A prior verification verdict applies to its recorded inputs and cannot establish conformance to revised artifacts. Leave `implementation-notes.md` and `verification.md` to their owning workflows.
    - Revise only files that already exist (`existingOutputPaths`). Do NOT create artifacts that don't exist yet, and do NOT invent new files under a glob artifact - note them and point the user to `/openspec-continue-change` to create them.
    - If the change is already coherent, say so and make no edits.
@@ -74,6 +74,7 @@ Revise a change's existing planning artifacts and keep them coherent. Never edit
 
 6. **Point to the next step (guidance only - NEVER act on it)**
    - Artifacts still missing -> suggest `/openspec-continue-change` to create them.
+   - Check the saved plan after any approvals or rejections. If a conflict or missing decision prevents implementation or acceptance, explain the blocker and do not recommend apply or verify.
    - Revised plan requires implementation work -> suggest `/openspec-e13-apply-change` to carry the delta into code.
    - Everything implemented -> suggest `/openspec-e13-verify-change`; only a current independent `PASS` permits `/openspec-e13-archive-change`.
 

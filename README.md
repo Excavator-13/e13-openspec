@@ -38,6 +38,7 @@ e13-propose → e13-apply → e13-verify → (e13-fix → e13-verify)* → e13-a
 ```
 
 - **e13-propose**：尊重用户指定的划分。同一目标跨多个模块也可保留为一个 change。只有多个目标适合独立验收、交付或回滚时，才建议拆分，说明依赖和顺序，待用户确认后创建
+- **e13-propose / e13-update**：沿受影响的行为核对相关主规格，保留仍有效的约束。若规划冲突或缺失的决策会阻碍实现或验收，先指出需要解决的问题
 - **e13-apply**：实现任务，在 change 目录中维护 `implementation-notes.md`，记录实现位置、技术决策、检查命令与结果、复现条件、易漏边界和阻塞项；完成、暂停和再次进入 `all_done` 时都提供交接
 - **e13-verify**：只读检查实现与 spec 的一致性，逐项核实 apply 的提醒，运行测试/lint/type check 等可执行验证，产出持久化的 `verification.md` 报告（含 finding ID、分类、repair status 和验证输入快照），给出正式 verdict（PASS / FAIL / BLOCKED），不修改任何代码
 - **e13-fix**：只处理 `category: implementation` 且 `repair status: pending` 的问题。先用已有或新增的回归测试复现目标缺陷，最小化修复后重跑同一测试。自动化不切实时可用可重复的手工检查并说明原因。记录修复前后结果，验收检查通过后标记 `addressed-awaiting-verification`，交回 e13-verify 独立确认

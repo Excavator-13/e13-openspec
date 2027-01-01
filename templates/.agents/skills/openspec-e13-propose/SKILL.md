@@ -112,7 +112,7 @@ When the user is ready to implement, they must start the apply workflow explicit
       - Read any completed dependency files for context - always re-read them from disk, even if you saw them earlier in the conversation (the user may have edited them)
       - **Inspect the relevant project before drafting**: Read `context` and `rules` first, then inspect relevant implementation, nearby tests, configuration, and documentation outside `openspec/`. Keep inspection read-only and proportional to the change; reuse findings for later artifacts and inspect more only as needed.
         - Identify the target project from the request and project context; the planning home may be separate from the code. If the target is unclear, ask. For greenfield or non-code changes, inspect the available structure and relevant documents. If source is unavailable, state the limitation and ask when it materially affects the plan.
-        - Ground scope, approach, and tasks in what you find. Distinguish observed behavior from assumptions and proposed additions; surface conflicts with existing specs instead of silently deciding which is correct.
+        - Ground scope, approach, and tasks in what you find. Distinguish observations from assumptions and proposed additions. Follow the affected behavior into related main specs, including constraints in other capabilities. Cover changed requirements in the plan and applicable deltas, preserve unchanged constraints, and surface unresolved conflicts.
         - Do this discovery now, rather than leaving generic "explore the codebase" or "make a plan" tasks for implementation. Keep any necessary follow-up investigation specific to an unresolved question.
       - If the `instruction` field delegates creation to a specific skill or command, invoke it to produce the artifact instead of writing the file yourself, then verify the artifact file exists at `resolvedOutputPath`
       - Otherwise create the artifact file using `template` as the structure and write it to `resolvedOutputPath`. If `resolvedOutputPath` is a glob, follow `instruction` to choose the concrete file path
@@ -133,7 +133,9 @@ When the user is ready to implement, they must start the apply workflow explicit
       - Ask the user to clarify
       - Then continue with creation
 
-7. **Show final status**
+7. **Check the plan and show final status**
+   Check that the artifacts agree on affected behavior and how to tell whether it works. Resolve omissions within the agreed scope. Leave routine implementation choices open.
+
    ```bash
    openspec status --change "<name>"
    ```
@@ -143,8 +145,7 @@ When the user is ready to implement, they must start the apply workflow explicit
 After completing all artifacts, summarize:
 - Change name and location
 - List of artifacts created with brief descriptions, plus any conditional artifact you skipped and why
-- What's ready: "All artifacts needed for implementation are ready."
-- Prompt: "The artifacts are ready for review. When you are ready, run `/openspec-e13-apply-change` or ask me to apply this change."
+- If a conflict or missing decision prevents implementation or acceptance, explain what remains unresolved and ask for the needed clarification. Otherwise invite review and explicit `/openspec-e13-apply-change`.
 
 **Artifact Creation Guidelines**
 

@@ -45,9 +45,11 @@ Repair implementation defects recorded by `openspec-e13-verify-change`, using th
 
    Process independent eligible findings until all are addressed or a blocker prevents further safe progress.
 
-4. **Reproduce before editing**
+4. **Reproduce before changing the implementation**
 
-   For each finding, inspect its cited evidence and reproduce the issue when safe and practical. Confirm that the current implementation still exhibits the reported behavior.
+   For each finding, inspect its evidence. Before changing the implementation, reuse an existing regression test if it covers the defect. Otherwise, add a test or strengthen an existing one. Run it and confirm it fails for the reported reason. An unrelated failure does not reproduce the defect.
+
+   If automation is impractical, use a safe, repeatable manual check and explain why in `Repair notes`. Apply the authorization limits in step 6 to reproduction as well.
 
    If it no longer reproduces, appears stale, lacks enough detail, or requires interpreting an unresolved product/design choice, do not guess and do not mark it addressed. Record the reason in `Repair notes` and continue only with findings that remain independent and unambiguous.
 
@@ -58,11 +60,11 @@ Repair implementation defects recorded by `openspec-e13-verify-change`, using th
    - the finding's expected behavior and repair guidance;
    - relevant design and repository conventions.
 
-   Add or strengthen a regression test when practical so the reported failure would have been caught. Do not broaden features, weaken acceptance criteria, remove failing coverage, or absorb unrelated cleanup.
+   Do not broaden features, weaken acceptance criteria, remove failing coverage, or absorb unrelated cleanup.
 
 6. **Check the repair**
 
-   Run every applicable acceptance check listed in the finding, followed by focused regression checks for the affected area. Run broader tests, type checks, lint, or builds when the blast radius justifies them.
+   Rerun the same regression test or manual check and confirm it now passes. Run any remaining applicable acceptance checks listed in the finding, followed by focused regression checks for the affected area. Run broader tests, type checks, lint, or builds when the blast radius justifies them.
 
    Do not run destructive, production-facing, credential-dependent, or externally mutating checks without separate authorization. If required evidence cannot be obtained, leave the finding pending and report the blocker rather than treating code edits alone as success.
 
@@ -72,7 +74,7 @@ Repair implementation defects recorded by `openspec-e13-verify-change`, using th
 
    ```text
    Repair status: addressed-awaiting-verification
-   Repair notes: <files changed, tests added, commands run, and concise results>
+   Repair notes: <files changed, test or manual check and why, before/after results, other commands and results>
    ```
 
    Preserve the finding ID, category, severity, requirement, evidence, expected behavior, actual behavior, repair guidance, acceptance checks, and reverification notes. Do not change the report's overall verdict. Only the independent verification workflow may mark `verified-resolved` or set `PASS`.

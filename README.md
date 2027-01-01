@@ -1,6 +1,6 @@
 # e13-openspec
 
-基于 [OpenSpec](https://github.com/Fission-AI/openspec)（[Fission-AI](https://github.com/Fission-AI) 开源的规范驱动开发框架）的个人定制版，提供实现交接、证据式验证、修复闭环和归档前验证检查，以及一个简化的 init 脚本。
+基于 [OpenSpec](https://github.com/Fission-AI/openspec)（[Fission-AI](https://github.com/Fission-AI) 开源的规范驱动开发框架）的个人定制版，提供只读调查、变更规划、实现交接、证据式验证、修复闭环和归档前验证检查，以及一个简化的 init 脚本。
 
 ## 与上游 OpenSpec 的关系
 
@@ -15,7 +15,7 @@
 
 | Skill                         | 适配内容                                                        |
 | ----------------------------- | --------------------------------------------------------------- |
-| `openspec-e13-propose`        | 创建前评估是否拆分 change，规划完成后交给 e13 apply             |
+| `openspec-e13-propose`        | 检查变更范围和规划就绪性，完成后等待用户明确启动 apply             |
 | `openspec-e13-apply-change`   | 按 tasks 实现，持久化实现笔记与验证提醒，完成后交给 e13 verify  |
 | `openspec-e13-update-change`  | 规划调整后重新打开需要实现的任务，衔接 e13 apply/verify/archive |
 | `openspec-e13-archive-change` | 同步 spec 和归档前检查当前实现的独立验证 PASS                   |
@@ -26,6 +26,18 @@
 | ---------------------------- | ------------------------------------------------------------------------------------------- |
 | `openspec-e13-verify-change` | 对已实现的 change 进行独立验证，产出基于证据的验证报告（verdict: PASS / FAIL / BLOCKED）    |
 | `openspec-e13-fix-change`    | 根据验证报告中的 pending implementation findings 进行定向修复，修复后交回验证 workflow 确认 |
+
+## 只读调查（可选）
+
+在 AI 编程助手中使用 `openspec-e13-inspect`，例如：
+
+```text
+/openspec-e13-inspect 重试次数上限当初是怎么定的？现在的实现还符合主规格吗？
+```
+
+Inspect 按需核对主规格、实现和测试。涉及历史时，它会在 `openspec/changes/archive/` 中按完整的 capability 路径或需求文本查找相关变更，引用当时的 proposal 和 design。历史记录用于解释当时的取舍，缺少依据或与现状冲突时会明确指出。
+
+Inspect 不写文件、不提方案，也无需在 propose 前运行。需要讨论方案时可用 `openspec-explore`。
 
 ## 为什么替换上游的 verify
 
@@ -62,13 +74,16 @@ e13-openspec/              ← 本仓库
 │   ├── .agents/
 │   │   └── skills/
 │   │       ├── .openspec-target
+│   │       ├── openspec-e13-inspect/SKILL.md        ← 新增
 │   │       ├── openspec-e13-propose/SKILL.md        ← 适配
 │   │       ├── openspec-e13-apply-change/SKILL.md   ← 适配
 │   │       ├── openspec-e13-update-change/SKILL.md  ← 适配
 │   │       ├── openspec-explore/SKILL.md
 │   │       ├── openspec-sync-specs/SKILL.md
 │   │       ├── openspec-e13-archive-change/SKILL.md ← 适配
-│   │       ├── openspec-e13-verify-change/SKILL.md   ← 新增
+│   │       ├── openspec-e13-verify-change/
+│   │       │   ├── SKILL.md
+│   │       │   └── scripts/verification_snapshot.py
 │   │       └── openspec-e13-fix-change/SKILL.md       ← 新增
 │   └── openspec/
 │       ├── config.yaml
@@ -86,16 +101,17 @@ e13-openspec/              ← 本仓库
 npm install -g @fission-ai/openspec@1.13.0
 ```
 
-此外还需要一个支持 skill 的 AI 编程助手（如 Trae、Codex 等）来调用各 skill。
+此外还需要一个支持 skill 的 AI 编程助手（如 Trae、Codex 等）来调用各 skill。验证快照脚本 `verification_snapshot.py` 需要 Python 3。
 
 ## 安装
 
 ### Linux / macOS（bash / zsh）
 
 ```sh
+mkdir -p ~/bin/templates
 cp e13-openspec ~/bin/
 chmod +x ~/bin/e13-openspec
-cp -r templates/ ~/bin/templates
+cp -R templates/. ~/bin/templates/
 ```
 
 确保 `~/bin` 在 `PATH` 中：
@@ -117,8 +133,9 @@ exec zsh
 ### Windows（PowerShell）
 
 ```powershell
+New-Item -ItemType Directory -Force "$HOME\bin\templates" | Out-Null
 Copy-Item e13-openspec.ps1 $HOME\bin\
-Copy-Item -Recurse templates $HOME\bin\templates
+Get-ChildItem -Force templates | Copy-Item -Recurse -Force -Destination "$HOME\bin\templates"
 ```
 
 确保 `$HOME\bin` 在 `PATH` 中：
@@ -146,15 +163,15 @@ e13-openspec help        # 查看用法
 
 ```powershell
 cd C:\path\to\your-project
-.\e13-openspec.ps1 init        # 初始化 .agents/ 和 openspec/（已存在则跳过）
-.\e13-openspec.ps1 init -f     # 强制覆盖已存在的目录
-.\e13-openspec.ps1 update      # 更新 skill：删除旧的 openspec skill 后复制最新 skill
-.\e13-openspec.ps1 help        # 查看用法
+e13-openspec.ps1 init        # 初始化 .agents/ 和 openspec/（已存在则跳过）
+e13-openspec.ps1 init -f     # 强制覆盖已存在的目录
+e13-openspec.ps1 update      # 更新 skill：删除旧的 openspec skill 后复制最新 skill
+e13-openspec.ps1 help        # 查看用法
 ```
 
 `init` 会将 `templates/` 下的 `.agents/` 和 `openspec/` 复制到当前目录。之后在 AI 编程助手中使用各 skill 即可。
 
-已有项目的 `.agents/` 会被普通 `init` 跳过，不会自动获得此次 skill 更新。更新模板时，在目标项目里运行 `update` 即可：它会删除 `.agents/skills/` 下所有以 `openspec` 开头的旧 skill 目录（包括旧入口 `openspec-propose`、`openspec-apply-change`、`openspec-verify-change` 等），再把 `templates/.agents/skills/` 下的最新 skill 复制进去，因此不会残留指向原版流程的旧入口。`update` 只处理 skill 目录，不会改动 `openspec/` 下的 specs、changes 和 config，也不会动 `.agents/skills/` 里其他自定义 skill。
+已有项目的 `.agents/` 会被普通 `init` 跳过，不会自动获得此次 skill 更新。先按安装步骤更新本机脚本和模板，再在目标项目里运行 `update`。它会删除 `.agents/skills/` 下所有以 `openspec` 开头的旧 skill 目录（包括旧入口 `openspec-propose`、`openspec-apply-change`、`openspec-verify-change` 等），再把 `templates/.agents/skills/` 下的最新 skill 复制进去，因此不会残留指向原版流程的旧入口。`update` 只处理 skill 目录，不会改动 `openspec/` 下的 specs、changes 和 config，也不会动 `.agents/skills/` 里其他自定义 skill。
 
 ## 许可证
 
